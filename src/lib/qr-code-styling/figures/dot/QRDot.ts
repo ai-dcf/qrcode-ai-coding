@@ -56,9 +56,9 @@ export default class QRDot {
       ...args,
       draw: () => {
         this._element = this._window.document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        this._element.setAttribute("cx", String(x + size / 2));
-        this._element.setAttribute("cy", String(y + size / 2));
-        this._element.setAttribute("r", String(size / 2));
+        this._element!.setAttribute("cx", String(x + size / 2));
+        this._element!.setAttribute("cy", String(y + size / 2));
+        this._element!.setAttribute("r", String(size / 2));
       }
     });
   }
@@ -70,10 +70,10 @@ export default class QRDot {
       ...args,
       draw: () => {
         this._element = this._window.document.createElementNS("http://www.w3.org/2000/svg", "rect");
-        this._element.setAttribute("x", String(x));
-        this._element.setAttribute("y", String(y));
-        this._element.setAttribute("width", String(size));
-        this._element.setAttribute("height", String(size));
+        this._element!.setAttribute("x", String(x));
+        this._element!.setAttribute("y", String(y));
+        this._element!.setAttribute("width", String(size));
+        this._element!.setAttribute("height", String(size));
       }
     });
   }
@@ -86,7 +86,7 @@ export default class QRDot {
       ...args,
       draw: () => {
         this._element = this._window.document.createElementNS("http://www.w3.org/2000/svg", "path");
-        this._element.setAttribute(
+        this._element!.setAttribute(
           "d",
           `M ${x} ${y}` + //go to top left position
             `v ${size}` + //draw line to left bottom corner
@@ -105,7 +105,7 @@ export default class QRDot {
       ...args,
       draw: () => {
         this._element = this._window.document.createElementNS("http://www.w3.org/2000/svg", "path");
-        this._element.setAttribute(
+        this._element!.setAttribute(
           "d",
           `M ${x} ${y}` + //go to top left position
             `v ${size}` + //draw line to left bottom corner
@@ -125,7 +125,7 @@ export default class QRDot {
       ...args,
       draw: () => {
         this._element = this._window.document.createElementNS("http://www.w3.org/2000/svg", "path");
-        this._element.setAttribute(
+        this._element!.setAttribute(
           "d",
           `M ${x} ${y}` + //go to top left position
             `v ${size}` + //draw line to left bottom corner
@@ -144,7 +144,7 @@ export default class QRDot {
       ...args,
       draw: () => {
         this._element = this._window.document.createElementNS("http://www.w3.org/2000/svg", "path");
-        this._element.setAttribute(
+        this._element!.setAttribute(
           "d",
           `M ${x} ${y}` + //go to left top position
             `v ${size / 2}` + //draw line to left top corner + half of size bottom

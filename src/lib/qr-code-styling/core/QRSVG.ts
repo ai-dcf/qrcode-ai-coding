@@ -8,8 +8,6 @@ import { RequiredOptions } from "./QROptions";
 import gradientTypes from "../constants/gradientTypes";
 import shapeTypes from "../constants/shapeTypes";
 import { DotType, QRCode, FilterFunction, Gradient, Window } from "../types";
-import { Image } from "canvas";
-
 const squareMask = [
   [1, 1, 1, 1, 1, 1, 1],
   [1, 0, 0, 0, 0, 0, 1],
@@ -40,7 +38,7 @@ export default class QRSVG {
   _cornersDotClipPath?: SVGElement;
   _options: RequiredOptions;
   _qr?: QRCode;
-  _image?: HTMLImageElement | Image;
+  _image?: HTMLImageElement;
   _imageUri?: string;
   _instanceId: number;
 
@@ -150,8 +148,8 @@ export default class QRSVG {
       if (gradientOptions || color) {
         const element = this._window.document.createElementNS("http://www.w3.org/2000/svg", "rect");
         this._backgroundClipPath = this._window.document.createElementNS("http://www.w3.org/2000/svg", "clipPath");
-        this._backgroundClipPath.setAttribute("id", `clip-path-background-color-${this._instanceId}`);
-        this._defs.appendChild(this._backgroundClipPath);
+        this._backgroundClipPath!.setAttribute("id", `clip-path-background-color-${this._instanceId}`);
+        this._defs!.appendChild(this._backgroundClipPath!);
 
         if (options.backgroundOptions?.round) {
           height = width = Math.min(options.width, options.height);
@@ -163,7 +161,7 @@ export default class QRSVG {
         element.setAttribute("width", String(width));
         element.setAttribute("height", String(height));
 
-        this._backgroundClipPath.appendChild(element);
+        this._backgroundClipPath!.appendChild(element);
 
         this._createColor({
           options: gradientOptions,
@@ -203,8 +201,8 @@ export default class QRSVG {
     });
 
     this._dotsClipPath = this._window.document.createElementNS("http://www.w3.org/2000/svg", "clipPath");
-    this._dotsClipPath.setAttribute("id", `clip-path-dot-color-${this._instanceId}`);
-    this._defs.appendChild(this._dotsClipPath);
+    this._dotsClipPath!.setAttribute("id", `clip-path-dot-color-${this._instanceId}`);
+    this._defs!.appendChild(this._dotsClipPath!);
 
     this._createColor({
       options: options.dotsOptions?.gradient,
@@ -332,8 +330,8 @@ export default class QRSVG {
 
       if (options.cornersSquareOptions?.gradient || options.cornersSquareOptions?.color) {
         cornersSquareClipPath = this._window.document.createElementNS("http://www.w3.org/2000/svg", "clipPath");
-        cornersSquareClipPath.setAttribute("id", `clip-path-corners-square-color-${column}-${row}-${this._instanceId}`);
-        this._defs.appendChild(cornersSquareClipPath);
+        cornersSquareClipPath!.setAttribute("id", `clip-path-corners-square-color-${column}-${row}-${this._instanceId}`);
+        this._defs!.appendChild(cornersSquareClipPath!);
         this._cornersSquareClipPath = this._cornersDotClipPath = cornersDotClipPath = cornersSquareClipPath;
 
         this._createColor({
@@ -389,8 +387,8 @@ export default class QRSVG {
 
       if (options.cornersDotOptions?.gradient || options.cornersDotOptions?.color) {
         cornersDotClipPath = this._window.document.createElementNS("http://www.w3.org/2000/svg", "clipPath");
-        cornersDotClipPath.setAttribute("id", `clip-path-corners-dot-color-${column}-${row}-${this._instanceId}`);
-        this._defs.appendChild(cornersDotClipPath);
+        cornersDotClipPath!.setAttribute("id", `clip-path-corners-dot-color-${column}-${row}-${this._instanceId}`);
+        this._defs!.appendChild(cornersDotClipPath!);
         this._cornersDotClipPath = cornersDotClipPath;
 
         this._createColor({
@@ -454,35 +452,20 @@ export default class QRSVG {
         return reject("Image is not defined");
       }
 
-      if (options.nodeCanvas?.loadImage) {
-        options.nodeCanvas
-          .loadImage(options.image)
-          .then((image: Image) => {
-            this._image = image;
-            if (this._options.imageOptions.saveAsBlob) {
-              const canvas = options.nodeCanvas?.createCanvas( this._image.width,  this._image.height);
-              canvas?.getContext('2d')?.drawImage(image, 0, 0);
-              this._imageUri = canvas?.toDataURL();
-            }
-            resolve();
-          })
-          .catch(reject);
-      } else {
-        const image = new this._window.Image();
+      const image = new this._window.Image();
 
-        if (typeof options.imageOptions.crossOrigin === "string") {
-          image.crossOrigin = options.imageOptions.crossOrigin;
-        }
-
-        this._image = image;
-        image.onload = async () => {
-          if (this._options.imageOptions.saveAsBlob) {
-            this._imageUri = await toDataUrl(options.image || "", this._window);
-          }
-          resolve();
-        };
-        image.src = options.image;
+      if (typeof options.imageOptions.crossOrigin === "string") {
+        image.crossOrigin = options.imageOptions.crossOrigin;
       }
+
+      this._image = image;
+      image.onload = async () => {
+        if (this._options.imageOptions.saveAsBlob) {
+          this._imageUri = await toDataUrl(options.image || "", this._window);
+        }
+        resolve();
+      };
+      image.src = options.image;
     });
   }
 

@@ -50,8 +50,8 @@ export default class QRCornerSquare {
       ...args,
       draw: () => {
         this._element = this._window.document.createElementNS("http://www.w3.org/2000/svg", "path");
-        this._element.setAttribute("clip-rule", "evenodd");
-        this._element.setAttribute(
+        this._element!.setAttribute("clip-rule", "evenodd");
+        this._element!.setAttribute(
           "d",
           `M ${x + size / 2} ${y}` + // M cx, y //  Move to top of ring
             `a ${size / 2} ${size / 2} 0 1 0 0.1 0` + // a outerRadius, outerRadius, 0, 1, 0, 1, 0 // Draw outer arc, but don't close it
@@ -72,8 +72,8 @@ export default class QRCornerSquare {
       ...args,
       draw: () => {
         this._element = this._window.document.createElementNS("http://www.w3.org/2000/svg", "path");
-        this._element.setAttribute("clip-rule", "evenodd");
-        this._element.setAttribute(
+        this._element!.setAttribute("clip-rule", "evenodd");
+        this._element!.setAttribute(
           "d",
           `M ${x} ${y}` +
             `v ${size}` +
@@ -98,8 +98,8 @@ export default class QRCornerSquare {
       ...args,
       draw: () => {
         this._element = this._window.document.createElementNS("http://www.w3.org/2000/svg", "path");
-        this._element.setAttribute("clip-rule", "evenodd");
-        this._element.setAttribute(
+        this._element!.setAttribute("clip-rule", "evenodd");
+        this._element!.setAttribute(
           "d",
           `M ${x} ${y + 2.5 * dotSize}` +
             `v ${2 * dotSize}` +
