@@ -302,6 +302,12 @@ export default function Home() {
               {/* 右侧结果区 */}
               <div className="flex-1 lg:max-w-md">
                 <div className="p-6 bg-white rounded-2xl border border-zinc-200 lg:sticky lg:top-24">
+                  {/* 预览容器 — 始终渲染，确保 ref 可用 */}
+                  <div
+                    ref={previewRef}
+                    className={`qr-container w-full max-w-[256px] mx-auto aspect-square border border-zinc-200 rounded-xl overflow-hidden bg-zinc-50 ${isGenerated ? "" : "hidden"}`}
+                  />
+
                   {!isGenerated ? (
                     /* 空状态 */
                     <div className="flex flex-col items-center justify-center py-10 text-center">
@@ -330,11 +336,6 @@ export default function Home() {
                   ) : (
                     /* 已生成状态 */
                     <>
-                      <div
-                        ref={previewRef}
-                        className="qr-container w-full max-w-[256px] mx-auto aspect-square border border-zinc-200 rounded-xl overflow-hidden bg-zinc-50"
-                      />
-
                       {/* 内容类型与预览 */}
                       <div className="flex items-center gap-2 mt-4">
                         <span
