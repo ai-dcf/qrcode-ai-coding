@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="免费在线二维码生成器，输入网址或文本，立即生成并下载可轻度美化的静态二维码。">
+  <title>免费在线二维码生成器</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://unpkg.com/qr-code-styling@1.9.2/lib/qr-code-styling.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar" data-od-id="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html" data-od-id="brand-link">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+        <span>二维码生成器</span>
+      </a>
+      <nav class="nav" data-od-id="topnav-links">
+        <a href="#how" data-od-id="nav-how">使用说明</a>
+        <a href="#scope" data-od-id="nav-scope">功能范围</a>
+        <a href="#faq" data-od-id="nav-faq">常见问题</a>
+      </nav>
+      <a class="btn btn-primary" href="#generator" data-od-id="topbar-cta">开始生成</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="section" id="generator" data-od-id="hero-generator">
+      <div class="shell hero-grid">
+        <div>
+          <p class="kicker" data-od-id="hero-kicker">STATIC QR · NO LOGIN</p>
+          <h1 class="headline" data-od-id="hero-title">免费在线二维码生成器</h1>
+          <p class="lead" data-od-id="hero-lead">输入网址或文本，立即生成可下载的静态二维码。适合门店海报、PPT、社媒配图和办公分享。</p>
+
+          <div class="panel" style="margin-top: 30px;" data-od-id="input-panel">
+            <div class="form-stack">
+              <div class="segmented" role="group" aria-label="输入类型" data-od-id="mode-tabs">
+                <button type="button" data-mode="url" aria-pressed="true" data-od-id="mode-url">网址</button>
+                <button type="button" data-mode="text" aria-pressed="false" data-od-id="mode-text">文本</button>
+              </div>
+              <div class="field">
+                <div class="label-row">
+                  <label for="qrContent">编码内容</label>
+                  <span data-count>0/2000</span>
+                </div>
+                <textarea class="textarea" id="qrContent" maxlength="2000" placeholder="例如：https://www.example.com 或需要分享的一段文字" data-input data-od-id="content-input"></textarea>
+                <p class="help">支持自动识别网址或文本。按 Ctrl/Cmd + Enter 可直接生成。</p>
+              </div>
+              <div class="actions">
+                <button class="btn btn-primary" type="button" disabled data-generate data-od-id="generate-button">生成二维码</button>
+                <span class="help">本地生成，不需要登录，也不会保存历史记录。</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="result-card panel" data-od-id="qr-result-panel">
+          <div data-empty class="empty-state" data-od-id="empty-state">
+            <div class="empty-icon" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <h2 style="font-size: 24px;" data-od-id="empty-title">等待生成</h2>
+            <p style="margin-top: 8px;">在左侧输入内容，点击生成即可获得二维码。</p>
+          </div>
+          <div data-result hidden data-od-id="generated-result">
+            <div class="qr-box" data-preview data-od-id="qr-preview"></div>
+            <div class="meta-row">
+              <span class="pill pill-ok" data-meta-type>网址</span>
+              <span data-meta-text>—</span>
+            </div>
+            <div class="actions" style="justify-content: center; margin-top: 20px;">
+              <button class="btn btn-primary" type="button" data-download data-od-id="download-button">下载 PNG</button>
+              <button class="btn" type="button" data-edit data-od-id="beautify-button">美化二维码</button>
+            </div>
+          </div>
+          <div class="warning" data-od-id="result-warning">当前内容超出二维码容量，请缩短后重试。</div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" id="how" data-od-id="how-section">
+      <div class="shell">
+        <div class="split-header">
+          <div>
+            <p class="kicker" data-od-id="how-kicker">FLOW</p>
+            <h2 data-od-id="how-title">最短路径完成出码</h2>
+          </div>
+          <p class="lead" data-od-id="how-lead">MVP 聚焦网址/文本生成、基础美化和下载，不引入账号体系与后端生成依赖。</p>
+        </div>
+        <div class="steps">
+          <article class="card step" data-od-id="step-input"><span class="step-num">01</span><div><h3>输入网址或文本</h3><p class="help">系统自动识别内容类型，也可以手动切换 Tab。</p></div></article>
+          <article class="card step" data-od-id="step-generate"><span class="step-num">02</span><div><h3>生成并确认预览</h3><p class="help">常规内容在 500ms 内进入结果态，展示内容类型与 30 字预览。</p></div></article>
+          <article class="card step" data-od-id="step-download"><span class="step-num">03</span><div><h3>下载或进入美化</h3><p class="help">可直接下载，也可调整码点、码眼、背景、Logo 与容错率。</p></div></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="scope" data-od-id="scope-section">
+      <div class="shell">
+        <div class="split-header">
+          <div>
+            <p class="kicker" data-od-id="scope-kicker">MVP SCOPE</p>
+            <h2 data-od-id="scope-title">只做低风险、可落地的二维码能力</h2>
+          </div>
+        </div>
+        <div class="feature-grid">
+          <article class="card feature" data-od-id="feature-static"><div class="mini-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM15 15h5v5h-5z"/></svg></div><h3>静态二维码</h3><p>优先支持网址与文本，生成后仅保留当前结果，不做历史记录。</p></article>
+          <article class="card feature" data-od-id="feature-style"><div class="mini-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20h16M7 16l9-9 2 2-9 9H7z"/></svg></div><h3>基础样式美化</h3><p>开放颜色、形状、码眼、背景、边距与容错率等可控参数。</p></article>
+          <article class="card feature" data-od-id="feature-logo"><div class="mini-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 6h14v12H5z"/><path d="m8 15 3-3 2 2 3-4 2 5"/></svg></div><h3>Logo 上传</h3><p>支持本地图片上传，超过 2MB 或格式不符时给出明确提示。</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq" data-od-id="faq-section">
+      <div class="shell">
+        <div class="split-header">
+          <div>
+            <p class="kicker" data-od-id="faq-kicker">FAQ</p>
+            <h2 data-od-id="faq-title">上线前必须说清楚的限制</h2>
+          </div>
+        </div>
+        <div class="steps">
+          <article class="card step" data-od-id="faq-login"><span class="step-num">免</span><div><h3>是否需要登录？</h3><p class="help">不需要。MVP 不包含用户系统、活码、批量生成和历史记录。</p></div></article>
+          <article class="card step" data-od-id="faq-scan"><span class="step-num">扫</span><div><h3>美化会影响扫码吗？</h3><p class="help">可能会。低对比度、Logo 和低容错率会触发风险提示，扫码可用性优先于视觉效果。</p></div></article>
+          <article class="card step" data-od-id="faq-format"><span class="step-num">图</span><div><h3>下载什么格式？</h3><p class="help">PRD 默认 PNG，原型在库不可用时会降级保存 SVG 预览，交互路径保持一致。</p></div></article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer" data-od-id="footer">
+    <div class="shell footer-inner">
+      <span>© 2026 二维码生成器</span>
+      <span>使用说明 · 常见问题 · 联系我们</span>
+    </div>
+  </footer>
+  <div class="toast" data-toast role="status" aria-live="polite"></div>
+</body>
+</html>

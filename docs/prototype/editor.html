@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="二维码样式编辑器，可调整码点颜色、形状、码眼、Logo、背景、容错率与版本。">
+  <title>二维码样式编辑器</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://unpkg.com/qr-code-styling@1.9.2/lib/qr-code-styling.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar" data-od-id="editor-topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="landing.html" data-od-id="editor-brand-link">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+        <span>二维码样式编辑器</span>
+      </a>
+      <nav class="nav" data-od-id="editor-nav-links">
+        <a href="landing.html" data-od-id="editor-nav-landing">返回生成器</a>
+      </nav>
+      <button class="btn" type="button" data-close data-od-id="close-editor">关闭</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="section" data-od-id="editor-surface">
+      <div class="shell">
+        <p class="kicker" data-od-id="editor-kicker">STYLE EDITOR</p>
+        <h1 class="headline" style="font-size: clamp(34px, 5vw, 58px);" data-od-id="editor-title">调整二维码样式并实时预览</h1>
+        <p class="lead" data-od-id="editor-lead">保留 PRD 中的基础美化范围：颜色、码点形状、码眼样式、Logo、背景、边距、容错率和版本。</p>
+
+        <div class="editor-layout" style="margin-top: 32px;">
+          <form class="editor-card" data-od-id="settings-panel">
+            <div class="settings-group" data-od-id="content-settings">
+              <h3>编码内容</h3>
+              <textarea class="textarea" data-editor-content data-od-id="editor-content-input"></textarea>
+              <p class="help" style="margin-top: 8px;">最多 2000 字符。内容过长时应精简或缩短链接。</p>
+            </div>
+
+            <div class="settings-group" data-od-id="dot-settings">
+              <h3>码点设置</h3>
+              <div class="field">
+                <label>码点颜色</label>
+                <div class="swatches" data-od-id="dot-color-swatches">
+                  <button class="swatch" type="button" data-color="ink" data-tone="ink" aria-label="黑色"></button>
+                  <button class="swatch" type="button" data-color="blue" data-tone="blue" aria-label="蓝色"></button>
+                  <button class="swatch" type="button" data-color="green" data-tone="green" aria-label="绿色"></button>
+                  <button class="swatch" type="button" data-color="orange" data-tone="orange" aria-label="橙色"></button>
+                </div>
+              </div>
+              <div class="field" style="margin-top: 12px;">
+                <label for="dotType">码点形状</label>
+                <select class="select" id="dotType" data-dot-type data-od-id="dot-type-select">
+                  <option value="square">square</option>
+                  <option value="rounded">rounded</option>
+                  <option value="dots">dots</option>
+                  <option value="classy">classy</option>
+                  <option value="classy-rounded">classy-rounded</option>
+                  <option value="extra-rounded">extra-rounded</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="settings-group" data-od-id="eye-settings">
+              <h3>码眼设置</h3>
+              <div class="control-grid">
+                <div class="field">
+                  <label for="eyeType">外框样式</label>
+                  <select class="select" id="eyeType" data-eye-type data-od-id="eye-type-select">
+                    <option value="square">square</option>
+                    <option value="dot">dot</option>
+                    <option value="rounded">rounded</option>
+                    <option value="extra-rounded">extra-rounded</option>
+                    <option value="dots">dots</option>
+                    <option value="classy">classy</option>
+                    <option value="classy-rounded">classy-rounded</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="eyeDotType">内点样式</label>
+                  <select class="select" id="eyeDotType" data-eye-dot-type data-od-id="eye-dot-type-select">
+                    <option value="square">square</option>
+                    <option value="dot">dot</option>
+                    <option value="rounded">rounded</option>
+                    <option value="extra-rounded">extra-rounded</option>
+                    <option value="dots">dots</option>
+                    <option value="classy">classy</option>
+                    <option value="classy-rounded">classy-rounded</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-group" data-od-id="logo-settings">
+              <h3>Logo 上传</h3>
+              <input class="input" type="file" accept="image/png,image/jpeg,image/jpg,image/svg+xml" data-logo data-od-id="logo-input">
+              <p class="help" style="margin-top: 8px;">支持 PNG/JPG/JPEG/SVG，文件大小不超过 2MB。上传后容错率自动提升到 H。</p>
+            </div>
+
+            <div class="settings-group" data-od-id="background-settings">
+              <h3>背景设置</h3>
+              <div class="swatches" data-od-id="bg-color-swatches">
+                <button class="swatch" type="button" data-bg="white" data-tone="white" aria-label="白色背景"></button>
+                <button class="swatch" type="button" data-bg="blue" data-tone="blue" aria-label="蓝色背景"></button>
+                <button class="swatch" type="button" data-bg="green" data-tone="green" aria-label="绿色背景"></button>
+              </div>
+            </div>
+
+            <div class="settings-group" data-od-id="advanced-settings">
+              <h3>高级设置</h3>
+              <div class="control-grid">
+                <div class="field"><label for="margin">边距</label><select class="select" id="margin" data-margin data-od-id="margin-select"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
+                <div class="field"><label for="ec">容错率</label><select class="select" id="ec" data-ec data-od-id="ec-select"><option value="L">L</option><option value="M">M</option><option value="Q">Q</option><option value="H">H</option></select></div>
+                <div class="field"><label for="version">版本</label><select class="select" id="version" data-version data-od-id="version-select"><option value="auto">自动</option><option value="8">8</option><option value="16">16</option><option value="24">24</option><option value="32">32</option><option value="40">40</option></select></div>
+              </div>
+            </div>
+          </form>
+
+          <aside class="editor-card preview-sticky" data-od-id="editor-preview-panel">
+            <h2 style="font-size: 28px;" data-od-id="preview-title">当前预览</h2>
+            <p class="help" style="margin-top: 6px;" data-od-id="preview-help">修改参数后实时刷新。低对比度或 Logo 容错率风险会在下方提示。</p>
+            <div class="qr-box" style="width: min(100%, 380px); margin-top: 22px;" data-editor-preview data-od-id="editor-qr-preview"></div>
+            <div class="warning" data-warning data-od-id="editor-warning"></div>
+            <div class="actions" style="margin-top: 22px;">
+              <button class="btn btn-primary" type="button" data-save data-od-id="save-button">保存并返回</button>
+              <button class="btn" type="button" data-reset data-od-id="reset-button">重置默认</button>
+              <button class="btn" type="button" data-editor-download data-od-id="editor-download-button">下载 PNG</button>
+            </div>
+            <p class="help mobile-only-note" style="margin-top: 14px;" data-od-id="mobile-layout-note">移动端会将预览区置于配置区上方，并保留底部操作入口。</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" data-toast role="status" aria-live="polite"></div>
+</body>
+</html>
