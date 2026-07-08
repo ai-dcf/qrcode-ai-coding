@@ -198,29 +198,29 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="flex-1">
+      <main className="flex-1 bg-white">
         {/* 生成器区域 */}
-        <section id="generator" className="py-12 sm:py-20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <section id="generator" className="min-h-[calc(100svh-3.5rem)] flex items-center py-8 sm:py-10 lg:py-12">
+          <div className="w-full max-w-6xl mx-auto px-4 sm:px-6">
             {/* 标题 */}
-            <div className="text-center mb-10">
+            <div className="text-center mb-8 sm:mb-9">
               <p className="text-xs font-medium tracking-widest text-zinc-400 uppercase mb-2">
                 STATIC QR · NO LOGIN
               </p>
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-zinc-900 tracking-tight">
                 免费在线二维码生成器
               </h1>
-              <p className="mt-3 text-base text-zinc-500 max-w-lg mx-auto">
+              <p className="mt-3 text-base text-zinc-500 max-w-2xl mx-auto leading-7">
                 输入网址或文本，实时生成可下载的二维码。适合门店海报、PPT、社媒配图和办公分享。
               </p>
             </div>
 
             {/* 双区对称布局 */}
-            <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 items-start max-w-4xl mx-auto">
+            <div className="grid lg:grid-cols-[minmax(0,1fr)_360px] gap-5 lg:gap-6 items-stretch max-w-5xl mx-auto">
               {/* 左侧：输入区 */}
-              <div className="flex-1 w-full">
+              <div className="w-full rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm shadow-zinc-200/70 sm:p-5 lg:min-h-[404px]">
                 {/* 输入框容器 */}
-                <div className="relative">
+                <div className="relative flex h-full flex-col">
                   <div className="flex justify-between items-center mb-1.5">
                     <label htmlFor="qrContent" className="text-xs font-medium text-zinc-600">
                       编码内容
@@ -230,11 +230,11 @@ export default function Home() {
                     </span>
                   </div>
 
-                  <div className="relative">
+                  <div className="relative flex-1">
                     <textarea
                       ref={textareaRef}
                       id="qrContent"
-                      className="w-full h-40 px-4 py-3 pr-9 text-sm border border-zinc-300 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow"
+                      className="h-64 w-full resize-none rounded-xl border border-zinc-200 bg-zinc-50/70 px-4 py-3 pr-9 text-sm leading-6 text-zinc-900 transition focus:border-transparent focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 lg:h-full"
                       value={content}
                       onChange={(e) => {
                         if (e.target.value.length <= 2000) {
@@ -260,15 +260,21 @@ export default function Home() {
                     )}
                   </div>
 
-                  <p className="mt-1.5 text-xs text-zinc-400">
+                  <p className="mt-3 text-xs text-zinc-400">
                     输入即生成，无需点击按钮。按 Ctrl + Enter 打开美化编辑器。
                   </p>
                 </div>
               </div>
 
               {/* 右侧：QR 预览区 */}
-              <div className="flex-1 w-full flex flex-col items-center">
-                <div className="relative w-[280px] h-[280px] border border-zinc-200 rounded-xl overflow-hidden bg-zinc-50">
+              <div className="w-full rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm shadow-zinc-200/70 sm:p-5">
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="text-xs font-medium text-zinc-600">二维码预览</span>
+                  <span className={`rounded-full px-2 py-1 text-[11px] font-medium ${hasContent ? "bg-blue-50 text-blue-600" : "bg-zinc-100 text-zinc-400"}`}>
+                    {hasContent ? "已生成" : "等待输入"}
+                  </span>
+                </div>
+                <div className="relative mx-auto aspect-square w-full max-w-[320px] overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50">
                   {/* QR 容器 — 始终渲染，hidden 当无内容时 */}
                   <div
                     ref={previewRef}
@@ -299,11 +305,11 @@ export default function Home() {
 
                 {/* 操作按钮 */}
                 {hasContent && (
-                  <div className="flex items-center gap-3 mt-4 w-[280px]">
+                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
                     <button
                       onClick={handleDownload}
                       disabled={isDownloading}
-                      className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white rounded-lg transition-all cursor-pointer ${
+                      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-white transition-all cursor-pointer ${
                         isDownloading
                           ? "bg-blue-400 cursor-wait"
                           : "bg-blue-600 hover:bg-blue-700 active:scale-[0.98]"
@@ -316,7 +322,7 @@ export default function Home() {
                     </button>
                     <button
                       onClick={() => setShowEditor(true)}
-                      className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-zinc-700 bg-zinc-100 rounded-lg hover:bg-zinc-200 transition-all cursor-pointer active:scale-[0.98]"
+                      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-zinc-100 px-4 py-2.5 text-sm font-medium text-zinc-700 transition-all cursor-pointer hover:bg-zinc-200 active:scale-[0.98]"
                     >
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                         <path d="M12 20h9M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4L16.5 3.5z" />
