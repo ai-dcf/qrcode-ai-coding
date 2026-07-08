@@ -309,9 +309,9 @@ export default function QREditor({
 
           {/* 右侧配置区 */}
           <main className="min-w-0 overflow-y-auto p-5">
-            <div className="grid items-start gap-4 mb-4 xl:grid-cols-[minmax(0,1fr)_minmax(280px,0.78fr)]">
+            <div className="grid auto-rows-fr gap-4 mb-4 md:grid-cols-2">
               {/* 码点设置 */}
-              <section className="bg-white rounded-xl p-4 border border-zinc-200 shadow-sm shadow-zinc-200/50">
+              <section className="flex h-full min-h-[172px] flex-col rounded-xl border border-zinc-200 bg-white p-4 shadow-sm shadow-zinc-200/50">
                 <h3 className="text-sm font-semibold text-zinc-900 mb-3">码点设置</h3>
                 <div className="mb-3">
                   <span className="text-xs font-medium text-zinc-600 block mb-2">码点颜色</span>
@@ -355,40 +355,37 @@ export default function QREditor({
               </section>
 
               {/* 码眼设置 */}
-              <section className="bg-white rounded-xl p-4 border border-zinc-200 shadow-sm shadow-zinc-200/50">
+              <section className="flex h-full min-h-[172px] flex-col rounded-xl border border-zinc-200 bg-white p-4 shadow-sm shadow-zinc-200/50">
                 <h3 className="text-sm font-semibold text-zinc-900 mb-3">码眼设置</h3>
                 <div className="mb-3">
-                  <div className="flex items-center gap-2 mb-2">
-                    <input
-                      type="checkbox"
-                      id="eyeCustomColor"
-                      checked={config.eyeUseCustomColor}
-                      onChange={(e) => updateConfig({ eyeUseCustomColor: e.target.checked })}
-                      className="w-3.5 h-3.5 rounded border-zinc-300 text-blue-600 focus:ring-blue-500"
-                    />
-                    <label htmlFor="eyeCustomColor" className="text-xs font-medium text-zinc-600">
-                      自定义码眼颜色
-                    </label>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="text-xs font-medium text-zinc-600">码眼颜色</span>
+                    {!config.eyeUseCustomColor && (
+                      <span className="text-[11px] text-zinc-400">跟随码点</span>
+                    )}
                   </div>
-                  {config.eyeUseCustomColor && (
-                    <div className="flex flex-wrap gap-1.5 ml-5 mb-2">
-                      {COLOR_SWATCHES.map((c) => (
-                        <button
-                          key={c.value}
-                          type="button"
-                          className={`w-6 h-6 rounded-md border-2 transition-all cursor-pointer ${
-                            config.eyeCustomColor === c.value
-                              ? "border-blue-500 scale-110 shadow-md"
-                              : "border-zinc-300 hover:border-zinc-400"
-                          }`}
-                          style={{ backgroundColor: c.value }}
-                          onClick={() => updateConfig({ eyeCustomColor: c.value })}
-                          aria-label={`码眼颜色 ${c.label}`}
-                          title={c.label}
-                        />
-                      ))}
-                    </div>
-                  )}
+                  <div className="flex flex-wrap gap-1.5 mb-2">
+                    {COLOR_SWATCHES.map((c) => (
+                      <button
+                        key={c.value}
+                        type="button"
+                        className={`w-7 h-7 rounded-md border-2 transition-all cursor-pointer ${
+                          config.eyeUseCustomColor && config.eyeCustomColor === c.value
+                            ? "border-blue-500 scale-110 shadow-md"
+                            : "border-zinc-300 hover:border-zinc-400"
+                        }`}
+                        style={{ backgroundColor: c.value }}
+                        onClick={() =>
+                          updateConfig({
+                            eyeUseCustomColor: true,
+                            eyeCustomColor: c.value,
+                          })
+                        }
+                        aria-label={`码眼颜色 ${c.label}`}
+                        title={c.label}
+                      />
+                    ))}
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
@@ -433,7 +430,7 @@ export default function QREditor({
               </section>
 
               {/* Logo 上传 */}
-              <section className="bg-white rounded-xl p-4 border border-zinc-200 shadow-sm shadow-zinc-200/50">
+              <section className="flex h-full min-h-[142px] flex-col rounded-xl border border-zinc-200 bg-white p-4 shadow-sm shadow-zinc-200/50">
                 <h3 className="text-sm font-semibold text-zinc-900 mb-3">Logo 上传</h3>
                 <div className="flex items-center gap-2 mb-2">
                   <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-lg cursor-pointer hover:bg-zinc-100 transition-colors">
@@ -471,7 +468,7 @@ export default function QREditor({
               </section>
 
               {/* 背景设置 */}
-              <section className="bg-white rounded-xl p-4 border border-zinc-200 shadow-sm shadow-zinc-200/50">
+              <section className="flex h-full min-h-[142px] flex-col rounded-xl border border-zinc-200 bg-white p-4 shadow-sm shadow-zinc-200/50">
                 <h3 className="text-sm font-semibold text-zinc-900 mb-3">背景设置</h3>
                 <div className="flex flex-wrap gap-1.5">
                   {BG_COLOR_SWATCHES.map((c) => (
@@ -502,9 +499,9 @@ export default function QREditor({
             </div>
 
             {/* 高级设置 — 全宽 */}
-            <section className="bg-white rounded-xl p-4 border border-zinc-200 shadow-sm shadow-zinc-200/50">
+            <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm shadow-zinc-200/50">
               <h3 className="text-sm font-semibold text-zinc-900 mb-3">高级设置</h3>
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid max-w-4xl gap-4 sm:grid-cols-3">
                 <div>
                   <label htmlFor="margin" className="text-xs font-medium text-zinc-600 block mb-1.5">
                     边距
