@@ -1,4 +1,11 @@
-import type { Options, DotType, CornerSquareType, CornerDotType, ErrorCorrectionLevel } from "@/lib/qr-code-styling";
+import type {
+  Options,
+  DotType,
+  CornerSquareType,
+  CornerDotType,
+  ErrorCorrectionLevel,
+  GradientType,
+} from "@/lib/qr-code-styling";
 
 /** 输入内容类型 */
 export type ContentType = "url" | "text";
@@ -14,10 +21,23 @@ export interface EditorConfig {
   eyeType: CornerSquareType;
   eyeDotType: CornerDotType;
   logo: string | null;
+  logoSize: number;
+  dotGradientEnabled: boolean;
+  dotGradientType: GradientType;
+  dotGradientColor: string;
   bgColor: string;
   margin: number;
   errorCorrectionLevel: ErrorCorrectionLevel;
   version: number; // 0 = auto
+}
+
+export type PresetId = "classic" | "business" | "poster" | "fresh" | "minimal";
+
+export interface StylePreset {
+  id: PresetId;
+  name: string;
+  description: string;
+  config: Partial<EditorConfig>;
 }
 
 /** Toast 消息类型 */
@@ -74,11 +94,31 @@ export const DEFAULT_EDITOR_CONFIG: EditorConfig = {
   eyeType: "square",
   eyeDotType: "square",
   logo: null,
+  logoSize: 0.4,
+  dotGradientEnabled: false,
+  dotGradientType: "linear",
+  dotGradientColor: "#2563eb",
   bgColor: "#ffffff",
   margin: 0,
   errorCorrectionLevel: "Q",
   version: 0,
 };
+
+export function normalizeEditorConfig(config: Partial<EditorConfig>): EditorConfig {
+  return {
+    ...DEFAULT_EDITOR_CONFIG,
+    ...config,
+    data: config.data || "",
+    dotColor: config.dotColor || DEFAULT_EDITOR_CONFIG.dotColor,
+    dotGradientColor: config.dotGradientColor || DEFAULT_EDITOR_CONFIG.dotGradientColor,
+    dotGradientType: config.dotGradientType || DEFAULT_EDITOR_CONFIG.dotGradientType,
+    dotGradientEnabled: Boolean(config.dotGradientEnabled),
+    eyeCustomColor: config.eyeCustomColor || DEFAULT_EDITOR_CONFIG.eyeCustomColor,
+    eyeUseCustomColor: Boolean(config.eyeUseCustomColor),
+    logoSize: config.logoSize ?? DEFAULT_EDITOR_CONFIG.logoSize,
+    bgColor: config.bgColor || DEFAULT_EDITOR_CONFIG.bgColor,
+  };
+}
 
 /** 判断输入内容类型 */
 export function detectContentType(input: string): ContentType {
@@ -122,6 +162,104 @@ export const BG_COLOR_SWATCHES = [
   { value: "#dbeafe", label: "浅蓝" },
   { value: "#d1fae5", label: "浅绿" },
   { value: "transparent", label: "透明" },
+];
+
+export const QR_STYLE_PRESETS: StylePreset[] = [
+  {
+    id: "classic",
+    name: "经典黑白",
+    description: "最高识别稳定性",
+    config: {
+      dotColor: "#000000",
+      dotGradientEnabled: false,
+      eyeUseCustomColor: false,
+      dotType: "square",
+      eyeType: "square",
+      eyeDotType: "square",
+      bgColor: "#ffffff",
+      margin: 0,
+      logoSize: 0.4,
+      errorCorrectionLevel: "Q",
+    },
+  },
+  {
+    id: "business",
+    name: "蓝色商务",
+    description: "适合文档和演示",
+    config: {
+      dotColor: "#1d4ed8",
+      dotGradientEnabled: true,
+      dotGradientType: "linear",
+      dotGradientColor: "#0f172a",
+      eyeUseCustomColor: true,
+      eyeCustomColor: "#0f172a",
+      dotType: "rounded",
+      eyeType: "extra-rounded",
+      eyeDotType: "rounded",
+      bgColor: "#ffffff",
+      margin: 1,
+      logoSize: 0.34,
+      errorCorrectionLevel: "H",
+    },
+  },
+  {
+    id: "poster",
+    name: "海报醒目",
+    description: "高对比品牌风",
+    config: {
+      dotColor: "#ef4444",
+      dotGradientEnabled: true,
+      dotGradientType: "radial",
+      dotGradientColor: "#f97316",
+      eyeUseCustomColor: true,
+      eyeCustomColor: "#111827",
+      dotType: "extra-rounded",
+      eyeType: "extra-rounded",
+      eyeDotType: "dot",
+      bgColor: "#fef3c7",
+      margin: 2,
+      logoSize: 0.32,
+      errorCorrectionLevel: "H",
+    },
+  },
+  {
+    id: "fresh",
+    name: "清新绿色",
+    description: "轻量活动物料",
+    config: {
+      dotColor: "#059669",
+      dotGradientEnabled: true,
+      dotGradientType: "linear",
+      dotGradientColor: "#2563eb",
+      eyeUseCustomColor: true,
+      eyeCustomColor: "#047857",
+      dotType: "dots",
+      eyeType: "rounded",
+      eyeDotType: "dot",
+      bgColor: "#d1fae5",
+      margin: 2,
+      logoSize: 0.3,
+      errorCorrectionLevel: "H",
+    },
+  },
+  {
+    id: "minimal",
+    name: "极简灰阶",
+    description: "干净克制版式",
+    config: {
+      dotColor: "#18181b",
+      dotGradientEnabled: false,
+      eyeUseCustomColor: true,
+      eyeCustomColor: "#18181b",
+      dotType: "classy-rounded",
+      eyeType: "rounded",
+      eyeDotType: "rounded",
+      bgColor: "#f8fafc",
+      margin: 1,
+      logoSize: 0.28,
+      errorCorrectionLevel: "Q",
+    },
+  },
 ];
 
 /** 码点形状选项 */

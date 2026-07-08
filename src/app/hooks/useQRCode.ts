@@ -3,7 +3,7 @@
 import { useRef, useCallback } from "react";
 import QRCodeStyling from "@/lib/qr-code-styling";
 import type { Options } from "@/lib/qr-code-styling";
-import { DEFAULT_QR_OPTIONS, formatTimestamp } from "@/app/lib/qr-types";
+import { DEFAULT_QR_OPTIONS, formatTimestamp, normalizeEditorConfig } from "@/app/lib/qr-types";
 import type { EditorConfig } from "@/app/lib/qr-types";
 
 export function buildQROptions(
@@ -12,22 +12,33 @@ export function buildQROptions(
   height: number,
   isExport: boolean,
 ): Options {
-  const { eyeUseCustomColor, eyeCustomColor, dotColor, eyeType, eyeDotType } = config;
+  const normalized = normalizeEditorConfig(config);
+  const { eyeUseCustomColor, eyeCustomColor, dotColor, eyeType, eyeDotType } = normalized;
   const eyeColor = eyeUseCustomColor ? eyeCustomColor : dotColor;
 
   const opts: Options = {
     ...DEFAULT_QR_OPTIONS,
     width,
     height,
-    data: config.data,
-    margin: config.margin,
+    data: normalized.data,
+    margin: normalized.margin,
     qrOptions: {
-      typeNumber: (config.version || 0) as 0,
-      errorCorrectionLevel: config.errorCorrectionLevel,
+      typeNumber: (normalized.version || 0) as 0,
+      errorCorrectionLevel: normalized.errorCorrectionLevel,
     },
     dotsOptions: {
-      type: config.dotType,
-      color: config.dotColor,
+      type: normalized.dotType,
+      color: normalized.dotColor,
+      gradient: normalized.dotGradientEnabled
+        ? {
+            type: normalized.dotGradientType,
+            rotation: 0,
+            colorStops: [
+              { offset: 0, color: normalized.dotColor },
+              { offset: 1, color: normalized.dotGradientColor },
+            ],
+          }
+        : undefined,
     },
     cornersSquareOptions: {
       type: eyeType,
@@ -38,19 +49,19 @@ export function buildQROptions(
       color: eyeColor,
     },
     backgroundOptions: {
-      color: config.bgColor === "transparent" ? "transparent" : config.bgColor,
+      color: normalized.bgColor === "transparent" ? "transparent" : normalized.bgColor,
     },
     imageOptions: {
       hideBackgroundDots: true,
-      imageSize: 0.4,
+      imageSize: normalized.logoSize,
       margin: 8,
       crossOrigin: "anonymous",
       saveAsBlob: true,
     },
   };
 
-  if (config.logo) {
-    opts.image = config.logo;
+  if (normalized.logo) {
+    opts.image = normalized.logo;
   }
 
   if (isExport) {
