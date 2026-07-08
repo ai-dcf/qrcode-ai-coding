@@ -44,7 +44,7 @@ export default function QREditor({
     const container = previewRef.current;
     if (!container) return;
 
-    const options = buildQROptions(config, 380, 380, false);
+    const options = buildQROptions(config, 220, 220, false);
 
     if (!qrInstanceRef.current) {
       qrInstanceRef.current = new QRCodeStyling(options);
@@ -89,7 +89,6 @@ export default function QREditor({
   const updateConfig = (patch: Partial<EditorConfig>) => {
     setConfig((prev) => {
       const next = { ...prev, ...patch };
-      // Logo 上传自动提升容错率到 H
       if (patch.logo && patch.logo !== prev.logo && next.errorCorrectionLevel !== "H") {
         next.errorCorrectionLevel = "H";
       }
@@ -175,7 +174,7 @@ export default function QREditor({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 overflow-y-auto overlay-enter"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overlay-enter"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -183,87 +182,146 @@ export default function QREditor({
       aria-modal="true"
       aria-label="二维码样式编辑器"
     >
-      <div className="w-full min-h-screen bg-white panel-enter">
+      {/* 对话框 — 80vw x 80vh */}
+      <div className="w-[80vw] max-w-6xl h-[80vh] min-h-[560px] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden panel-enter">
         {/* 顶部栏 */}
-        <header className="sticky top-0 z-10 bg-white border-b border-zinc-200 px-4 sm:px-6">
-          <div className="max-w-7xl mx-auto flex items-center justify-between h-14">
-            <div className="flex items-center gap-3">
-              <div className="flex gap-[2px]" aria-hidden="true">
-                {Array.from({ length: 9 }).map((_, i) => (
-                  <span
-                    key={i}
-                    className="block w-[3px] h-[3px] rounded-sm"
-                    style={{
-                      background: i < 3 ? "#000" : i < 6 ? "#2563eb" : "#94a3b8",
-                    }}
-                  />
-                ))}
-              </div>
-              <h1 className="text-base font-semibold text-zinc-900">
-                二维码样式编辑器
-              </h1>
+        <header className="flex-shrink-0 flex items-center justify-between h-12 px-5 border-b border-zinc-200">
+          <div className="flex items-center gap-2.5">
+            <div className="flex gap-[2px]" aria-hidden="true">
+              {Array.from({ length: 9 }).map((_, i) => (
+                <span
+                  key={i}
+                  className="block w-[3px] h-[3px] rounded-sm"
+                  style={{
+                    background: i < 3 ? "#000" : i < 6 ? "#2563eb" : "#94a3b8",
+                  }}
+                />
+              ))}
             </div>
-            <button
-              onClick={onClose}
-              className="p-2 rounded-lg hover:bg-zinc-100 transition-colors focus-ring"
-              aria-label="关闭编辑器"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M18 6L6 18M6 6l12 12" />
-              </svg>
-            </button>
+            <span className="text-sm font-semibold text-zinc-900">二维码样式编辑器</span>
           </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg hover:bg-zinc-100 transition-colors cursor-pointer"
+            aria-label="关闭编辑器"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
         </header>
 
-        <div className="max-w-7xl mx-auto p-4 sm:p-6">
-          {/* 主标题 */}
-          <div className="mb-8">
-            <p className="text-xs font-medium tracking-widest text-zinc-400 uppercase mb-2">
-              STYLE EDITOR
-            </p>
-            <h2 className="text-3xl sm:text-4xl font-bold text-zinc-900">
-              调整二维码样式并实时预览
-            </h2>
-            <p className="mt-3 text-zinc-500 max-w-xl">
-              颜色、码点形状、码眼样式、Logo、背景、边距、容错率和版本 — 所有参数调整后即时刷新。
-            </p>
-          </div>
+        {/* 主体内容区 */}
+        <div className="flex-1 flex overflow-hidden">
+          {/* 左侧栏 — 预览 + 内容 + 操作按钮 */}
+          <aside className="w-[300px] flex-shrink-0 flex flex-col border-r border-zinc-200 p-4 gap-4 overflow-y-auto">
+            {/* 二维码预览 */}
+            <div className="flex-shrink-0 flex justify-center">
+              <div
+                ref={previewRef}
+                className="qr-container w-[220px] h-[220px] border border-zinc-200 rounded-xl overflow-hidden bg-zinc-50 flex-shrink-0"
+              />
+            </div>
 
-          <div className="flex flex-col lg:flex-row gap-6">
-            {/* 左侧配置面板 */}
-            <div className="w-full lg:w-1/2 xl:w-2/5 space-y-5">
-              {/* 编码内容 */}
-              <div className="bg-zinc-50 rounded-xl p-5 border border-zinc-200">
-                <h3 className="text-sm font-semibold text-zinc-900 mb-3">
-                  编码内容
-                </h3>
-                <textarea
-                  className="w-full h-20 px-3 py-2 text-sm border border-zinc-300 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  value={config.data}
-                  onChange={(e) => handleContentChange(e.target.value)}
-                  maxLength={2000}
-                  placeholder="输入网址或文本"
-                />
-                <div className="flex justify-between mt-2 text-xs text-zinc-400">
-                  <span>{contentLength}/2000</span>
-                  <span>Ctrl + Enter 保存</span>
-                </div>
+            {/* 编码内容 */}
+            <div className="flex-shrink-0">
+              <label htmlFor="editorContent" className="text-xs font-medium text-zinc-600 block mb-1.5">
+                编码内容
+              </label>
+              <textarea
+                id="editorContent"
+                className="w-full h-[72px] px-3 py-2 text-sm border border-zinc-300 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                value={config.data}
+                onChange={(e) => handleContentChange(e.target.value)}
+                maxLength={2000}
+                placeholder="输入网址或文本"
+              />
+              <div className="flex justify-between mt-1 text-xs text-zinc-400">
+                <span>{contentLength}/2000</span>
+                <span>Ctrl + Enter 保存</span>
               </div>
+            </div>
 
+            {/* 警告提示 */}
+            {(hasWarning || (config.logo && config.errorCorrectionLevel !== "H")) && (
+              <div className="flex-shrink-0 space-y-2">
+                {hasWarning && (
+                  <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2">
+                    <svg
+                      className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <path d="M12 9v2m0 4h.01M12 3l9.66 16.5H2.34L12 3z" />
+                    </svg>
+                    <span className="text-xs text-amber-700">
+                      当前配色对比度较低，可能影响扫码识别
+                    </span>
+                  </div>
+                )}
+                {config.logo && config.errorCorrectionLevel !== "H" && (
+                  <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2">
+                    <svg
+                      className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <path d="M12 9v2m0 4h.01M12 3l9.66 16.5H2.34L12 3z" />
+                    </svg>
+                    <span className="text-xs text-amber-700">
+                      建议使用 H 级容错率以确保扫码可靠性
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 操作按钮 */}
+            <div className="flex-shrink-0 mt-auto flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  onSave(config);
+                  onToast({ text: "样式已保存", type: "success" });
+                }}
+                className="w-full px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors cursor-pointer"
+              >
+                保存并返回
+              </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={handleReset}
+                  className="flex-1 px-3 py-1.5 text-xs font-medium text-zinc-600 bg-zinc-100 rounded-lg hover:bg-zinc-200 transition-colors cursor-pointer"
+                >
+                  重置默认
+                </button>
+                <button
+                  onClick={handleDownloadEditor}
+                  className="flex-1 px-3 py-1.5 text-xs font-medium text-zinc-600 bg-zinc-100 rounded-lg hover:bg-zinc-200 transition-colors cursor-pointer"
+                >
+                  下载 PNG
+                </button>
+              </div>
+            </div>
+          </aside>
+
+          {/* 右侧配置区 — 两列网格 */}
+          <main className="flex-1 overflow-y-auto p-5">
+            <div className="grid grid-cols-2 gap-4 mb-4">
               {/* 码点设置 */}
-              <div className="bg-zinc-50 rounded-xl p-5 border border-zinc-200">
+              <section className="bg-zinc-50 rounded-xl p-4 border border-zinc-200">
                 <h3 className="text-sm font-semibold text-zinc-900 mb-3">码点设置</h3>
-
-                <div className="mb-4">
-                  <label className="text-xs font-medium text-zinc-600 block mb-2">
-                    码点颜色
-                  </label>
-                  <div className="flex flex-wrap gap-2">
+                <div className="mb-3">
+                  <span className="text-xs font-medium text-zinc-600 block mb-2">码点颜色</span>
+                  <div className="flex flex-wrap gap-1.5">
                     {COLOR_SWATCHES.map((c) => (
                       <button
                         key={c.value}
                         type="button"
-                        className={`w-8 h-8 rounded-lg border-2 transition-all ${
+                        className={`w-7 h-7 rounded-md border-2 transition-all cursor-pointer ${
                           config.dotColor === c.value
                             ? "border-blue-500 scale-110 shadow-md"
                             : "border-zinc-300 hover:border-zinc-400"
@@ -276,17 +334,13 @@ export default function QREditor({
                     ))}
                   </div>
                 </div>
-
                 <div>
-                  <label
-                    htmlFor="dotType"
-                    className="text-xs font-medium text-zinc-600 block mb-2"
-                  >
+                  <label htmlFor="dotType" className="text-xs font-medium text-zinc-600 block mb-1.5">
                     码点形状
                   </label>
                   <select
                     id="dotType"
-                    className="w-full h-9 px-3 text-sm border border-zinc-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full h-8 px-2.5 text-xs border border-zinc-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                     value={config.dotType}
                     onChange={(e) =>
                       updateConfig({ dotType: e.target.value as EditorConfig["dotType"] })
@@ -299,34 +353,31 @@ export default function QREditor({
                     ))}
                   </select>
                 </div>
-              </div>
+              </section>
 
               {/* 码眼设置 */}
-              <div className="bg-zinc-50 rounded-xl p-5 border border-zinc-200">
+              <section className="bg-zinc-50 rounded-xl p-4 border border-zinc-200">
                 <h3 className="text-sm font-semibold text-zinc-900 mb-3">码眼设置</h3>
-
-                <div className="mb-4">
+                <div className="mb-3">
                   <div className="flex items-center gap-2 mb-2">
                     <input
                       type="checkbox"
                       id="eyeCustomColor"
                       checked={config.eyeUseCustomColor}
-                      onChange={(e) =>
-                        updateConfig({ eyeUseCustomColor: e.target.checked })
-                      }
-                      className="w-4 h-4 rounded border-zinc-300 text-blue-600 focus:ring-blue-500"
+                      onChange={(e) => updateConfig({ eyeUseCustomColor: e.target.checked })}
+                      className="w-3.5 h-3.5 rounded border-zinc-300 text-blue-600 focus:ring-blue-500"
                     />
                     <label htmlFor="eyeCustomColor" className="text-xs font-medium text-zinc-600">
                       自定义码眼颜色
                     </label>
                   </div>
                   {config.eyeUseCustomColor && (
-                    <div className="flex flex-wrap gap-2 ml-6">
+                    <div className="flex flex-wrap gap-1.5 ml-5 mb-2">
                       {COLOR_SWATCHES.map((c) => (
                         <button
                           key={c.value}
                           type="button"
-                          className={`w-7 h-7 rounded-lg border-2 transition-all ${
+                          className={`w-6 h-6 rounded-md border-2 transition-all cursor-pointer ${
                             config.eyeCustomColor === c.value
                               ? "border-blue-500 scale-110 shadow-md"
                               : "border-zinc-300 hover:border-zinc-400"
@@ -340,18 +391,14 @@ export default function QREditor({
                     </div>
                   )}
                 </div>
-
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label
-                      htmlFor="eyeType"
-                      className="text-xs font-medium text-zinc-600 block mb-2"
-                    >
+                    <label htmlFor="eyeType" className="text-xs font-medium text-zinc-600 block mb-1.5">
                       外框样式
                     </label>
                     <select
                       id="eyeType"
-                      className="w-full h-9 px-3 text-sm border border-zinc-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full h-8 px-2.5 text-xs border border-zinc-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                       value={config.eyeType}
                       onChange={(e) =>
                         updateConfig({ eyeType: e.target.value as EditorConfig["eyeType"] })
@@ -365,15 +412,12 @@ export default function QREditor({
                     </select>
                   </div>
                   <div>
-                    <label
-                      htmlFor="eyeDotType"
-                      className="text-xs font-medium text-zinc-600 block mb-2"
-                    >
+                    <label htmlFor="eyeDotType" className="text-xs font-medium text-zinc-600 block mb-1.5">
                       内点样式
                     </label>
                     <select
                       id="eyeDotType"
-                      className="w-full h-9 px-3 text-sm border border-zinc-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full h-8 px-2.5 text-xs border border-zinc-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                       value={config.eyeDotType}
                       onChange={(e) =>
                         updateConfig({ eyeDotType: e.target.value as EditorConfig["eyeDotType"] })
@@ -387,14 +431,14 @@ export default function QREditor({
                     </select>
                   </div>
                 </div>
-              </div>
+              </section>
 
               {/* Logo 上传 */}
-              <div className="bg-zinc-50 rounded-xl p-5 border border-zinc-200">
+              <section className="bg-zinc-50 rounded-xl p-4 border border-zinc-200">
                 <h3 className="text-sm font-semibold text-zinc-900 mb-3">Logo 上传</h3>
-                <div className="flex items-center gap-3">
-                  <label className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-zinc-700 bg-white border border-zinc-300 rounded-lg cursor-pointer hover:bg-zinc-100 transition-colors focus-ring">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <div className="flex items-center gap-2 mb-2">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-lg cursor-pointer hover:bg-zinc-100 transition-colors">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" />
                     </svg>
                     上传 Logo
@@ -408,36 +452,34 @@ export default function QREditor({
                   {config.logo && (
                     <button
                       onClick={handleRemoveLogo}
-                      className="text-xs text-red-500 hover:text-red-600 transition-colors"
+                      className="text-xs text-red-500 hover:text-red-600 transition-colors cursor-pointer"
                     >
-                      移除 Logo
+                      移除
                     </button>
                   )}
                 </div>
-                <p className="mt-2 text-xs text-zinc-400">
-                  支持 PNG / JPG / JPEG / SVG，文件大小 ≤ 2MB
-                </p>
+                <p className="text-xs text-zinc-400 mb-2">支持 PNG / JPG / SVG，≤ 2MB</p>
                 {config.logo && (
-                  <div className="mt-3 flex items-center gap-3 p-2 bg-white rounded-lg border border-zinc-200">
+                  <div className="flex items-center gap-2 p-2 bg-white rounded-lg border border-zinc-200">
                     <img
                       src={config.logo}
                       alt="Logo 预览"
-                      className="w-10 h-10 object-contain rounded"
+                      className="w-8 h-8 object-contain rounded"
                     />
                     <span className="text-xs text-zinc-500">已上传</span>
                   </div>
                 )}
-              </div>
+              </section>
 
               {/* 背景设置 */}
-              <div className="bg-zinc-50 rounded-xl p-5 border border-zinc-200">
+              <section className="bg-zinc-50 rounded-xl p-4 border border-zinc-200">
                 <h3 className="text-sm font-semibold text-zinc-900 mb-3">背景设置</h3>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-1.5">
                   {BG_COLOR_SWATCHES.map((c) => (
                     <button
                       key={c.value}
                       type="button"
-                      className={`w-8 h-8 rounded-lg border-2 transition-all ${
+                      className={`w-7 h-7 rounded-md border-2 transition-all cursor-pointer ${
                         config.bgColor === c.value
                           ? "border-blue-500 scale-110 shadow-md"
                           : "border-zinc-300 hover:border-zinc-400"
@@ -449,8 +491,7 @@ export default function QREditor({
                             ? "linear-gradient(45deg, #e5e5e5 25%, transparent 25%, transparent 75%, #e5e5e5 75%), linear-gradient(45deg, #e5e5e5 25%, transparent 25%, transparent 75%, #e5e5e5 75%)"
                             : undefined,
                         backgroundSize: c.value === "transparent" ? "8px 8px" : undefined,
-                        backgroundPosition:
-                          c.value === "transparent" ? "0 0, 4px 4px" : undefined,
+                        backgroundPosition: c.value === "transparent" ? "0 0, 4px 4px" : undefined,
                       }}
                       onClick={() => updateConfig({ bgColor: c.value })}
                       aria-label={`背景色 ${c.label}`}
@@ -458,162 +499,71 @@ export default function QREditor({
                     />
                   ))}
                 </div>
-              </div>
-
-              {/* 高级设置 */}
-              <div className="bg-zinc-50 rounded-xl p-5 border border-zinc-200">
-                <h3 className="text-sm font-semibold text-zinc-900 mb-3">高级设置</h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label
-                      htmlFor="margin"
-                      className="text-xs font-medium text-zinc-600 block mb-2"
-                    >
-                      边距
-                    </label>
-                    <select
-                      id="margin"
-                      className="w-full h-9 px-3 text-sm border border-zinc-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      value={config.margin}
-                      onChange={(e) =>
-                        updateConfig({ margin: Number(e.target.value) })
-                      }
-                    >
-                      {MARGIN_OPTIONS.map((v) => (
-                        <option key={v} value={v}>
-                          {v}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label htmlFor="ec" className="text-xs font-medium text-zinc-600 block mb-2">
-                      容错率
-                    </label>
-                    <select
-                      id="ec"
-                      className="w-full h-9 px-3 text-sm border border-zinc-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      value={config.errorCorrectionLevel}
-                      onChange={(e) =>
-                        updateConfig({
-                          errorCorrectionLevel: e.target.value as EditorConfig["errorCorrectionLevel"],
-                        })
-                      }
-                    >
-                      {EC_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="version"
-                      className="text-xs font-medium text-zinc-600 block mb-2"
-                    >
-                      版本
-                    </label>
-                    <select
-                      id="version"
-                      className="w-full h-9 px-3 text-sm border border-zinc-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      value={config.version}
-                      onChange={(e) =>
-                        updateConfig({ version: Number(e.target.value) })
-                      }
-                    >
-                      {VERSION_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              </div>
+              </section>
             </div>
 
-            {/* 右侧预览面板 */}
-            <div className="w-full lg:w-1/2 xl:w-3/5">
-              <div className="lg:sticky lg:top-20 bg-white rounded-xl border border-zinc-200 p-6">
-                <h3 className="text-lg font-semibold text-zinc-900 mb-1">当前预览</h3>
-                <p className="text-xs text-zinc-400 mb-5">
-                  修改参数后实时刷新。低对比度或 Logo 会在下方提示。
-                </p>
-
-                <div className="flex justify-center">
-                  <div
-                    ref={previewRef}
-                    className="qr-container w-full max-w-[380px] aspect-square border border-zinc-200 rounded-xl overflow-hidden bg-zinc-50"
-                  />
+            {/* 高级设置 — 全宽 */}
+            <section className="bg-zinc-50 rounded-xl p-4 border border-zinc-200">
+              <h3 className="text-sm font-semibold text-zinc-900 mb-3">高级设置</h3>
+              <div className="grid grid-cols-3 gap-4">
+                <div>
+                  <label htmlFor="margin" className="text-xs font-medium text-zinc-600 block mb-1.5">
+                    边距
+                  </label>
+                  <select
+                    id="margin"
+                    className="w-full h-8 px-2.5 text-xs border border-zinc-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    value={config.margin}
+                    onChange={(e) => updateConfig({ margin: Number(e.target.value) })}
+                  >
+                    {MARGIN_OPTIONS.map((v) => (
+                      <option key={v} value={v}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-
-                {/* 警告提示 */}
-                {hasWarning && (
-                  <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2">
-                    <svg
-                      className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <path d="M12 9v2m0 4h.01M12 3l9.66 16.5H2.34L12 3z" />
-                    </svg>
-                    <span className="text-sm text-amber-700">
-                      当前配色对比度较低，可能影响扫码识别
-                    </span>
-                  </div>
-                )}
-
-                {config.logo && config.errorCorrectionLevel !== "H" && (
-                  <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2">
-                    <svg
-                      className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <path d="M12 9v2m0 4h.01M12 3l9.66 16.5H2.34L12 3z" />
-                    </svg>
-                    <span className="text-sm text-amber-700">
-                      已上传 Logo，建议使用 H 级容错率以确保扫码可靠性
-                    </span>
-                  </div>
-                )}
-
-                {/* 操作按钮 */}
-                <div className="flex flex-wrap gap-3 mt-6">
-                  <button
-                    onClick={() => {
-                      onSave(config);
-                      onToast({ text: "样式已保存", type: "success" });
-                    }}
-                    className="px-5 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors focus-ring"
+                <div>
+                  <label htmlFor="ec" className="text-xs font-medium text-zinc-600 block mb-1.5">
+                    容错率
+                  </label>
+                  <select
+                    id="ec"
+                    className="w-full h-8 px-2.5 text-xs border border-zinc-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    value={config.errorCorrectionLevel}
+                    onChange={(e) =>
+                      updateConfig({
+                        errorCorrectionLevel: e.target.value as EditorConfig["errorCorrectionLevel"],
+                      })
+                    }
                   >
-                    保存并返回
-                  </button>
-                  <button
-                    onClick={handleReset}
-                    className="px-5 py-2.5 text-sm font-medium text-zinc-700 bg-zinc-100 rounded-lg hover:bg-zinc-200 transition-colors focus-ring"
-                  >
-                    重置默认
-                  </button>
-                  <button
-                    onClick={handleDownloadEditor}
-                    className="px-5 py-2.5 text-sm font-medium text-zinc-700 bg-zinc-100 rounded-lg hover:bg-zinc-200 transition-colors focus-ring"
-                  >
-                    下载 PNG
-                  </button>
+                    {EC_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-
-                <p className="mt-4 text-xs text-zinc-300 lg:hidden">
-                  移动端预览区在上方，配置区在下方滚动。
-                </p>
+                <div>
+                  <label htmlFor="version" className="text-xs font-medium text-zinc-600 block mb-1.5">
+                    版本
+                  </label>
+                  <select
+                    id="version"
+                    className="w-full h-8 px-2.5 text-xs border border-zinc-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    value={config.version}
+                    onChange={(e) => updateConfig({ version: Number(e.target.value) })}
+                  >
+                    {VERSION_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-            </div>
-          </div>
+            </section>
+          </main>
         </div>
       </div>
     </div>
