@@ -6,16 +6,12 @@ import { buildQROptions } from "@/app/hooks/useQRCode";
 import QREditor from "@/app/components/QREditor";
 import {
   DEFAULT_EDITOR_CONFIG,
-  detectContentType,
   formatTimestamp,
 } from "@/app/lib/qr-types";
-import type { ContentType, EditorConfig, ToastMessage } from "@/app/lib/qr-types";
+import type { EditorConfig, ToastMessage } from "@/app/lib/qr-types";
 
 export default function Home() {
   const [content, setContent] = useState("");
-  const [contentType, setContentType] = useState<ContentType>("url");
-  const [isGenerated, setIsGenerated] = useState(false);
-  const [isManualMode, setIsManualMode] = useState(false);
   const [editorConfig, setEditorConfig] = useState<EditorConfig>(DEFAULT_EDITOR_CONFIG);
   const [showEditor, setShowEditor] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -25,13 +21,8 @@ export default function Home() {
   const qrInstanceRef = useRef<QRCodeStyling | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // 自动识别内容类型
-  useEffect(() => {
-    if (!isManualMode && content.trim()) {
-      setContentType(detectContentType(content));
-    }
-  }, [content, isManualMode]);
+  const prevContentRef = useRef<string>("");
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // 自动聚焦
   useEffect(() => {
@@ -45,58 +36,70 @@ export default function Home() {
     toastTimerRef.current = setTimeout(() => setToast(null), 3000);
   }, []);
 
-  // 生成二维码
-  const handleGenerate = useCallback(() => {
-    const trimmed = content.trim();
-    if (!trimmed) return;
+  // 实时生成二维码（debounce 300ms）
+  useEffect(() => {
+    if (content === prevContentRef.current) return;
+    prevContentRef.current = content;
 
-    // 超过 2000 字符直接拒绝
-    if (trimmed.length > 2000) {
-      showToast({ text: "内容过长，最多支持 2000 个字符", type: "error" });
-      return;
-    }
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
 
-    const config: EditorConfig = {
-      ...DEFAULT_EDITOR_CONFIG,
-      data: trimmed,
-    };
+    debounceTimerRef.current = setTimeout(() => {
+      const container = previewRef.current;
+      if (!container) return;
 
-    setEditorConfig(config);
+      const trimmed = content.trim();
 
-    const container = previewRef.current;
-    if (!container) return;
-
-    const options = buildQROptions(config, 256, 256, false);
-
-    try {
-      if (!qrInstanceRef.current) {
-        qrInstanceRef.current = new QRCodeStyling(options);
-        qrInstanceRef.current.append(container);
-      } else {
-        qrInstanceRef.current.update(options);
-        qrInstanceRef.current.append(container);
+      // 清空状态：清除 QR 容器
+      if (!trimmed) {
+        container.innerHTML = "";
+        return;
       }
-      setIsGenerated(true);
-    } catch {
-      showToast({ text: "二维码生成失败，请检查内容后重试", type: "error" });
-    }
+
+      // 超过 2000 字符不生成
+      if (trimmed.length > 2000) {
+        showToast({ text: "内容过长，最多支持 2000 个字符", type: "error" });
+        return;
+      }
+
+      const config: EditorConfig = {
+        ...DEFAULT_EDITOR_CONFIG,
+        data: trimmed,
+      };
+      setEditorConfig(config);
+
+      const options = buildQROptions(config, 280, 280, false);
+
+      try {
+        if (!qrInstanceRef.current) {
+          qrInstanceRef.current = new QRCodeStyling(options);
+        } else {
+          qrInstanceRef.current.update(options);
+        }
+        qrInstanceRef.current.append(container);
+      } catch {
+        showToast({ text: "二维码生成失败，请检查内容后重试", type: "error" });
+      }
+    }, 300);
+
+    return () => {
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    };
   }, [content, showToast]);
 
   // 键盘快捷键
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-        e.preventDefault();
-        handleGenerate();
-      }
-    },
-    [handleGenerate],
-  );
+  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      // 聚焦到美化按钮或直接打开编辑器
+      setShowEditor(true);
+    }
+  }, []);
 
-  // 切换模式
-  const handleModeSwitch = (mode: ContentType) => {
-    setContentType(mode);
-    setIsManualMode(true);
+  // 清空内容
+  const handleClear = () => {
+    setContent("");
+    prevContentRef.current = "";
+    textareaRef.current?.focus();
   };
 
   // 下载
@@ -106,12 +109,11 @@ export default function Home() {
       const exportOptions = buildQROptions(editorConfig, 1024, 1024, true);
       const exportQR = new QRCodeStyling(exportOptions);
       const timestamp = formatTimestamp();
-      const filename = `qrcode_${contentType}_${timestamp}`;
+      const filename = `qrcode_${timestamp}`;
 
       try {
         await exportQR.download({ name: filename, extension: "png" });
       } catch {
-        // 降级处理
         const blob = await exportQR.getRawData("png");
         if (blob) {
           const url = URL.createObjectURL(blob as Blob);
@@ -137,19 +139,23 @@ export default function Home() {
     setEditorConfig(config);
     setShowEditor(false);
 
-    // 更新主页面预览
     const container = previewRef.current;
     if (!container) return;
-    const options = buildQROptions(config, 256, 256, false);
+
+    // 同步首页内容
+    if (config.data !== content) {
+      setContent(config.data);
+      prevContentRef.current = config.data;
+    }
+
+    const options = buildQROptions(config, 280, 280, false);
     if (qrInstanceRef.current) {
       qrInstanceRef.current.update(options);
       qrInstanceRef.current.append(container);
     }
   };
 
-  // 内容预览（最多 30 字符）
-  const contentPreview =
-    content.length > 30 ? content.substring(0, 30) + "..." : content;
+  const hasContent = content.trim().length > 0;
 
   return (
     <>
@@ -185,7 +191,7 @@ export default function Home() {
 
           <a
             href="#generator"
-            className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors focus-ring"
+            className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors cursor-pointer"
           >
             开始生成
           </a>
@@ -193,70 +199,42 @@ export default function Home() {
       </header>
 
       <main className="flex-1">
-        {/* Hero / 生成器区域 */}
+        {/* 生成器区域 */}
         <section id="generator" className="py-12 sm:py-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
-              {/* 左侧输入区 */}
-              <div className="flex-1">
-                <p className="text-xs font-medium tracking-widest text-zinc-400 uppercase mb-2">
-                  STATIC QR · NO LOGIN
-                </p>
-                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-zinc-900 tracking-tight">
-                  免费在线二维码生成器
-                </h1>
-                <p className="mt-4 text-base text-zinc-500 max-w-lg">
-                  输入网址或文本，立即生成可下载的静态二维码。适合门店海报、PPT、社媒配图和办公分享。
-                </p>
+            {/* 标题 */}
+            <div className="text-center mb-10">
+              <p className="text-xs font-medium tracking-widest text-zinc-400 uppercase mb-2">
+                STATIC QR · NO LOGIN
+              </p>
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-zinc-900 tracking-tight">
+                免费在线二维码生成器
+              </h1>
+              <p className="mt-3 text-base text-zinc-500 max-w-lg mx-auto">
+                输入网址或文本，实时生成可下载的二维码。适合门店海报、PPT、社媒配图和办公分享。
+              </p>
+            </div>
 
-                {/* 输入面板 */}
-                <div className="mt-8 p-5 bg-zinc-50 rounded-2xl border border-zinc-200">
-                  {/* 模式切换 */}
-                  <div
-                    className="inline-flex rounded-lg border border-zinc-300 p-0.5 bg-zinc-100"
-                    role="group"
-                    aria-label="输入类型"
-                  >
-                    <button
-                      type="button"
-                      className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${
-                        contentType === "url"
-                          ? "bg-white text-zinc-900 shadow-sm"
-                          : "text-zinc-500 hover:text-zinc-700"
-                      }`}
-                      onClick={() => handleModeSwitch("url")}
-                      aria-pressed={contentType === "url"}
-                    >
-                      网址
-                    </button>
-                    <button
-                      type="button"
-                      className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${
-                        contentType === "text"
-                          ? "bg-white text-zinc-900 shadow-sm"
-                          : "text-zinc-500 hover:text-zinc-700"
-                      }`}
-                      onClick={() => handleModeSwitch("text")}
-                      aria-pressed={contentType === "text"}
-                    >
-                      文本
-                    </button>
+            {/* 双区对称布局 */}
+            <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 items-start max-w-4xl mx-auto">
+              {/* 左侧：输入区 */}
+              <div className="flex-1 w-full">
+                {/* 输入框容器 */}
+                <div className="relative">
+                  <div className="flex justify-between items-center mb-1.5">
+                    <label htmlFor="qrContent" className="text-xs font-medium text-zinc-600">
+                      编码内容
+                    </label>
+                    <span className="text-xs text-zinc-400">
+                      {content.length}/2000
+                    </span>
                   </div>
 
-                  {/* 输入框 */}
-                  <div className="mt-4">
-                    <div className="flex justify-between items-center mb-1.5">
-                      <label htmlFor="qrContent" className="text-xs font-medium text-zinc-600">
-                        编码内容
-                      </label>
-                      <span className="text-xs text-zinc-400">
-                        {content.length}/2000
-                      </span>
-                    </div>
+                  <div className="relative">
                     <textarea
                       ref={textareaRef}
                       id="qrContent"
-                      className="w-full h-28 px-4 py-3 text-sm border border-zinc-300 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow"
+                      className="w-full h-40 px-4 py-3 pr-9 text-sm border border-zinc-300 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow"
                       value={content}
                       onChange={(e) => {
                         if (e.target.value.length <= 2000) {
@@ -265,56 +243,44 @@ export default function Home() {
                       }}
                       onKeyDown={handleKeyDown}
                       maxLength={2000}
-                      placeholder="例如：https://www.example.com 或需要分享的一段文字"
+                      placeholder="https://www.example.com 或需要分享的一段文字"
                     />
-                    <p className="mt-1.5 text-xs text-zinc-400">
-                      支持自动识别网址或文本。按 Ctrl/Cmd + Enter 可直接生成。
-                    </p>
+
+                    {/* 清空按钮 */}
+                    {hasContent && (
+                      <button
+                        onClick={handleClear}
+                        className="absolute top-2 right-2 w-6 h-6 flex items-center justify-center rounded-full bg-zinc-200 hover:bg-zinc-300 text-zinc-500 hover:text-zinc-700 transition-colors cursor-pointer"
+                        aria-label="清空内容"
+                      >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                          <path d="M18 6L6 18M6 6l12 12" />
+                        </svg>
+                      </button>
+                    )}
                   </div>
 
-                  {/* 生成按钮 */}
-                  <div className="mt-4 flex items-center gap-4">
-                    <button
-                      type="button"
-                      className={`inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-white rounded-lg transition-all focus-ring ${
-                        content.trim()
-                          ? "bg-blue-600 hover:bg-blue-700 active:scale-[0.98]"
-                          : "btn-disabled bg-blue-400"
-                      }`}
-                      disabled={!content.trim()}
-                      onClick={handleGenerate}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <rect x="3" y="3" width="7" height="7" rx="1" />
-                        <rect x="14" y="3" width="7" height="7" rx="1" />
-                        <rect x="3" y="14" width="7" height="7" rx="1" />
-                        <rect x="14" y="14" width="7" height="7" rx="1" />
-                      </svg>
-                      生成二维码
-                    </button>
-                    <span className="text-xs text-zinc-400">
-                      本地生成，不需要登录，也不会保存历史记录。
-                    </span>
-                  </div>
+                  <p className="mt-1.5 text-xs text-zinc-400">
+                    输入即生成，无需点击按钮。按 Ctrl + Enter 打开美化编辑器。
+                  </p>
                 </div>
               </div>
 
-              {/* 右侧结果区 */}
-              <div className="flex-1 lg:max-w-md">
-                <div className="p-6 bg-white rounded-2xl border border-zinc-200 lg:sticky lg:top-24">
-                  {/* 预览容器 — 始终渲染，确保 ref 可用 */}
+              {/* 右侧：QR 预览区 */}
+              <div className="flex-1 w-full flex flex-col items-center">
+                <div className="relative w-[280px] h-[280px] border border-zinc-200 rounded-xl overflow-hidden bg-zinc-50">
+                  {/* QR 容器 — 始终渲染，hidden 当无内容时 */}
                   <div
                     ref={previewRef}
-                    className={`qr-container w-full max-w-[256px] mx-auto aspect-square border border-zinc-200 rounded-xl overflow-hidden bg-zinc-50 ${isGenerated ? "" : "hidden"}`}
+                    className={`qr-container w-full h-full ${hasContent ? "" : "hidden"}`}
                   />
 
-                  {!isGenerated ? (
-                    /* 空状态 */
-                    <div className="flex flex-col items-center justify-center py-10 text-center">
-                      <div className="mb-5" aria-hidden="true">
-                        <div className="grid grid-cols-5 gap-1.5 opacity-20">
+                  {/* 空状态占位 */}
+                  {!hasContent && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center">
+                      <div className="mb-3" aria-hidden="true">
+                        <div className="grid grid-cols-5 gap-1.5 opacity-15">
                           {Array.from({ length: 25 }).map((_, i) => {
-                            // 使用确定性模式避免 SSR hydration 不匹配
                             const isDark = [0, 3, 4, 7, 12, 13, 14, 17, 18, 22, 24].includes(i);
                             return (
                               <div
@@ -326,71 +292,39 @@ export default function Home() {
                           })}
                         </div>
                       </div>
-                      <h2 className="text-xl font-semibold text-zinc-400">
-                        等待生成
-                      </h2>
-                      <p className="mt-2 text-sm text-zinc-400 max-w-xs">
-                        在左侧输入内容，点击生成即可获得二维码。
-                      </p>
+                      <p className="text-sm text-zinc-400">请输入内容生成二维码</p>
                     </div>
-                  ) : (
-                    /* 已生成状态 */
-                    <>
-                      {/* 内容类型与预览 */}
-                      <div className="flex items-center gap-2 mt-4">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full ${
-                            contentType === "url"
-                              ? "bg-blue-50 text-blue-700"
-                              : "bg-green-50 text-green-700"
-                          }`}
-                        >
-                          {contentType === "url" ? (
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                              <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71" />
-                              <path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71" />
-                            </svg>
-                          ) : (
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                              <path d="M4 7V4h16v3M9 21h6M12 17v4M8 4v3h8V4" />
-                            </svg>
-                          )}
-                          {contentType === "url" ? "网址" : "文本"}
-                        </span>
-                        <span className="text-sm text-zinc-500 truncate">
-                          {contentPreview}
-                        </span>
-                      </div>
-
-                      {/* 操作按钮 */}
-                      <div className="flex items-center gap-3 mt-5">
-                        <button
-                          onClick={handleDownload}
-                          disabled={isDownloading}
-                          className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white rounded-lg transition-all focus-ring ${
-                            isDownloading
-                              ? "bg-blue-400 cursor-wait"
-                              : "bg-blue-600 hover:bg-blue-700 active:scale-[0.98]"
-                          }`}
-                        >
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" />
-                          </svg>
-                          {isDownloading ? "下载中..." : "下载 PNG"}
-                        </button>
-                        <button
-                          onClick={() => setShowEditor(true)}
-                          className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-zinc-700 bg-zinc-100 rounded-lg hover:bg-zinc-200 transition-all focus-ring active:scale-[0.98]"
-                        >
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M12 20h9M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4L16.5 3.5z" />
-                          </svg>
-                          美化二维码
-                        </button>
-                      </div>
-                    </>
                   )}
                 </div>
+
+                {/* 操作按钮 */}
+                {hasContent && (
+                  <div className="flex items-center gap-3 mt-4 w-[280px]">
+                    <button
+                      onClick={handleDownload}
+                      disabled={isDownloading}
+                      className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white rounded-lg transition-all cursor-pointer ${
+                        isDownloading
+                          ? "bg-blue-400 cursor-wait"
+                          : "bg-blue-600 hover:bg-blue-700 active:scale-[0.98]"
+                      }`}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" />
+                      </svg>
+                      {isDownloading ? "下载中..." : "下载 PNG"}
+                    </button>
+                    <button
+                      onClick={() => setShowEditor(true)}
+                      className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-zinc-700 bg-zinc-100 rounded-lg hover:bg-zinc-200 transition-all cursor-pointer active:scale-[0.98]"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M12 20h9M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4L16.5 3.5z" />
+                      </svg>
+                      美化二维码
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -409,7 +343,7 @@ export default function Home() {
                 </h2>
               </div>
               <p className="text-sm text-zinc-500 max-w-md">
-                MVP 聚焦网址/文本生成、基础美化和下载，不引入账号体系与后端生成依赖。
+                输入内容即时生成二维码，支持基础美化和下载，无需注册登录。
               </p>
             </div>
 
@@ -418,17 +352,17 @@ export default function Home() {
                 {
                   step: "01",
                   title: "输入网址或文本",
-                  desc: "系统自动识别内容类型，也可以手动切换 Tab。",
+                  desc: "在输入框中输入内容，二维码实时自动生成。",
                 },
                 {
                   step: "02",
-                  title: "生成并确认预览",
-                  desc: "常规内容在 500ms 内进入结果态，展示内容类型与 30 字预览。",
+                  title: "确认预览效果",
+                  desc: "右侧区域实时展示生成的二维码，所见即所得。",
                 },
                 {
                   step: "03",
                   title: "下载或进入美化",
-                  desc: "可直接下载，也可调整码点、码眼、背景、Logo 与容错率。",
+                  desc: "一键下载 PNG，或进入美化编辑器调整样式。",
                 },
               ].map((item) => (
                 <div
@@ -567,7 +501,10 @@ export default function Home() {
       {/* 样式编辑器弹框 */}
       {showEditor && (
         <QREditor
-          initialConfig={{ ...editorConfig, data: content }}
+          initialConfig={{
+            ...editorConfig,
+            data: content || editorConfig.data,
+          }}
           onSave={handleEditorSave}
           onClose={() => setShowEditor(false)}
           onToast={showToast}
