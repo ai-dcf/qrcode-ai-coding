@@ -37,14 +37,30 @@ export default function QREditor({
   const previewRef = useRef<HTMLDivElement>(null);
   const qrInstanceRef = useRef<QRCodeStyling | null>(null);
   const [contentLength, setContentLength] = useState(config.data.length);
-  const [hasWarning, setHasWarning] = useState(false);
+
+  const hasWarning = (() => {
+    if (config.bgColor === "transparent") return false;
+
+    const dotHex = config.dotColor.replace("#", "");
+    const bgHex = config.bgColor.replace("#", "");
+    const dotR = parseInt(dotHex.substring(0, 2), 16);
+    const dotG = parseInt(dotHex.substring(2, 4), 16);
+    const dotB = parseInt(dotHex.substring(4, 6), 16);
+    const bgR = parseInt(bgHex.substring(0, 2), 16);
+    const bgG = parseInt(bgHex.substring(2, 4), 16);
+    const bgB = parseInt(bgHex.substring(4, 6), 16);
+    const luminance = (0.299 * dotR + 0.587 * dotG + 0.114 * dotB) / 255;
+    const bgLuminance = (0.299 * bgR + 0.587 * bgG + 0.114 * bgB) / 255;
+
+    return Math.abs(luminance - bgLuminance) < 0.4;
+  })();
 
   // 初始化预览 QR
   const refreshPreview = useCallback(() => {
     const container = previewRef.current;
     if (!container) return;
 
-    const options = buildQROptions(config, 220, 220, false);
+    const options = buildQROptions(config, 300, 300, false);
 
     if (!qrInstanceRef.current) {
       qrInstanceRef.current = new QRCodeStyling(options);
@@ -52,24 +68,6 @@ export default function QREditor({
     } else {
       qrInstanceRef.current.update(options);
       qrInstanceRef.current.append(container);
-    }
-
-    // 对比度警告
-    if (config.bgColor !== "transparent") {
-      const dotHex = config.dotColor.replace("#", "");
-      const bgHex = config.bgColor.replace("#", "");
-      const dotR = parseInt(dotHex.substring(0, 2), 16);
-      const dotG = parseInt(dotHex.substring(2, 4), 16);
-      const dotB = parseInt(dotHex.substring(4, 6), 16);
-      const bgR = parseInt(bgHex.substring(0, 2), 16);
-      const bgG = parseInt(bgHex.substring(2, 4), 16);
-      const bgB = parseInt(bgHex.substring(4, 6), 16);
-      const luminance = (0.299 * dotR + 0.587 * dotG + 0.114 * dotB) / 255;
-      const bgLuminance = (0.299 * bgR + 0.587 * bgG + 0.114 * bgB) / 255;
-      const contrast = Math.abs(luminance - bgLuminance);
-      setHasWarning(contrast < 0.4);
-    } else {
-      setHasWarning(false);
     }
   }, [config]);
 
@@ -81,10 +79,14 @@ export default function QREditor({
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        onSave(config);
+        onToast({ text: "样式已保存", type: "success" });
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  }, [config, onClose, onSave, onToast]);
 
   const updateConfig = (patch: Partial<EditorConfig>) => {
     setConfig((prev) => {
@@ -182,10 +184,10 @@ export default function QREditor({
       aria-modal="true"
       aria-label="二维码样式编辑器"
     >
-      {/* 对话框 — 80vw x 80vh */}
-      <div className="w-[80vw] max-w-6xl h-[80vh] min-h-[560px] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden panel-enter">
+      {/* 对话框 */}
+      <div className="w-[calc(100vw-2rem)] max-w-6xl h-[calc(100vh-2rem)] max-h-[760px] min-h-[560px] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden panel-enter">
         {/* 顶部栏 */}
-        <header className="flex-shrink-0 flex items-center justify-between h-12 px-5 border-b border-zinc-200">
+        <header className="flex-shrink-0 flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-zinc-200 bg-white">
           <div className="flex items-center gap-2.5">
             <div className="flex gap-[2px]" aria-hidden="true">
               {Array.from({ length: 9 }).map((_, i) => (
@@ -200,37 +202,60 @@ export default function QREditor({
             </div>
             <span className="text-sm font-semibold text-zinc-900">二维码样式编辑器</span>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-zinc-100 transition-colors cursor-pointer"
-            aria-label="关闭编辑器"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M18 6L6 18M6 6l12 12" />
-            </svg>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={handleReset}
+              className="inline-flex h-9 items-center justify-center rounded-lg bg-zinc-100 px-3 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-200 cursor-pointer"
+            >
+              重置默认
+            </button>
+            <button
+              onClick={handleDownloadEditor}
+              className="inline-flex h-9 items-center justify-center rounded-lg bg-zinc-100 px-3 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-200 cursor-pointer"
+            >
+              下载 PNG
+            </button>
+            <button
+              onClick={() => {
+                onSave(config);
+                onToast({ text: "样式已保存", type: "success" });
+              }}
+              className="inline-flex h-9 items-center justify-center rounded-lg bg-blue-600 px-4 text-xs font-medium text-white transition-colors hover:bg-blue-700 cursor-pointer"
+            >
+              保存并返回
+            </button>
+            <button
+              onClick={onClose}
+              className="ml-1 inline-flex h-9 w-9 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 cursor-pointer"
+              aria-label="关闭编辑器"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
         </header>
 
         {/* 主体内容区 */}
-        <div className="flex-1 flex overflow-hidden">
-          {/* 左侧栏 — 预览 + 内容 + 操作按钮 */}
-          <aside className="w-[300px] flex-shrink-0 flex flex-col border-r border-zinc-200 p-4 gap-4 overflow-y-auto">
+        <div className="flex-1 grid grid-cols-1 overflow-hidden bg-zinc-50/60 lg:grid-cols-[360px_minmax(0,1fr)]">
+          {/* 左侧栏 — 预览 + 内容 */}
+          <aside className="flex min-w-0 flex-col border-b border-zinc-200 bg-white p-5 gap-5 overflow-y-auto lg:border-b-0 lg:border-r">
             {/* 二维码预览 */}
-            <div className="flex-shrink-0 flex justify-center">
+            <div className="flex-shrink-0 rounded-2xl border border-zinc-200 bg-zinc-50 p-4">
               <div
                 ref={previewRef}
-                className="qr-container w-[220px] h-[220px] border border-zinc-200 rounded-xl overflow-hidden bg-zinc-50 flex-shrink-0"
+                className="qr-container mx-auto aspect-square w-full max-w-[300px] overflow-hidden rounded-xl border border-zinc-200 bg-white"
               />
             </div>
 
             {/* 编码内容 */}
-            <div className="flex-shrink-0">
+            <div className="flex-shrink-0 rounded-2xl border border-zinc-200 bg-white p-4">
               <label htmlFor="editorContent" className="text-xs font-medium text-zinc-600 block mb-1.5">
                 编码内容
               </label>
               <textarea
                 id="editorContent"
-                className="w-full h-[72px] px-3 py-2 text-sm border border-zinc-300 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full h-24 px-3 py-2 text-sm leading-6 border border-zinc-200 bg-zinc-50/70 rounded-lg resize-none focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 value={config.data}
                 onChange={(e) => handleContentChange(e.target.value)}
                 maxLength={2000}
@@ -280,39 +305,13 @@ export default function QREditor({
               </div>
             )}
 
-            {/* 操作按钮 */}
-            <div className="flex-shrink-0 mt-auto flex flex-col gap-2">
-              <button
-                onClick={() => {
-                  onSave(config);
-                  onToast({ text: "样式已保存", type: "success" });
-                }}
-                className="w-full px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors cursor-pointer"
-              >
-                保存并返回
-              </button>
-              <div className="flex gap-2">
-                <button
-                  onClick={handleReset}
-                  className="flex-1 px-3 py-1.5 text-xs font-medium text-zinc-600 bg-zinc-100 rounded-lg hover:bg-zinc-200 transition-colors cursor-pointer"
-                >
-                  重置默认
-                </button>
-                <button
-                  onClick={handleDownloadEditor}
-                  className="flex-1 px-3 py-1.5 text-xs font-medium text-zinc-600 bg-zinc-100 rounded-lg hover:bg-zinc-200 transition-colors cursor-pointer"
-                >
-                  下载 PNG
-                </button>
-              </div>
-            </div>
           </aside>
 
-          {/* 右侧配置区 — 两列网格 */}
-          <main className="flex-1 overflow-y-auto p-5">
-            <div className="grid grid-cols-2 gap-4 mb-4">
+          {/* 右侧配置区 */}
+          <main className="min-w-0 overflow-y-auto p-5">
+            <div className="grid items-start gap-4 mb-4 xl:grid-cols-[minmax(0,1fr)_minmax(280px,0.78fr)]">
               {/* 码点设置 */}
-              <section className="bg-zinc-50 rounded-xl p-4 border border-zinc-200">
+              <section className="bg-white rounded-xl p-4 border border-zinc-200 shadow-sm shadow-zinc-200/50">
                 <h3 className="text-sm font-semibold text-zinc-900 mb-3">码点设置</h3>
                 <div className="mb-3">
                   <span className="text-xs font-medium text-zinc-600 block mb-2">码点颜色</span>
@@ -356,7 +355,7 @@ export default function QREditor({
               </section>
 
               {/* 码眼设置 */}
-              <section className="bg-zinc-50 rounded-xl p-4 border border-zinc-200">
+              <section className="bg-white rounded-xl p-4 border border-zinc-200 shadow-sm shadow-zinc-200/50">
                 <h3 className="text-sm font-semibold text-zinc-900 mb-3">码眼设置</h3>
                 <div className="mb-3">
                   <div className="flex items-center gap-2 mb-2">
@@ -434,7 +433,7 @@ export default function QREditor({
               </section>
 
               {/* Logo 上传 */}
-              <section className="bg-zinc-50 rounded-xl p-4 border border-zinc-200">
+              <section className="bg-white rounded-xl p-4 border border-zinc-200 shadow-sm shadow-zinc-200/50">
                 <h3 className="text-sm font-semibold text-zinc-900 mb-3">Logo 上传</h3>
                 <div className="flex items-center gap-2 mb-2">
                   <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-lg cursor-pointer hover:bg-zinc-100 transition-colors">
@@ -472,7 +471,7 @@ export default function QREditor({
               </section>
 
               {/* 背景设置 */}
-              <section className="bg-zinc-50 rounded-xl p-4 border border-zinc-200">
+              <section className="bg-white rounded-xl p-4 border border-zinc-200 shadow-sm shadow-zinc-200/50">
                 <h3 className="text-sm font-semibold text-zinc-900 mb-3">背景设置</h3>
                 <div className="flex flex-wrap gap-1.5">
                   {BG_COLOR_SWATCHES.map((c) => (
@@ -503,7 +502,7 @@ export default function QREditor({
             </div>
 
             {/* 高级设置 — 全宽 */}
-            <section className="bg-zinc-50 rounded-xl p-4 border border-zinc-200">
+            <section className="bg-white rounded-xl p-4 border border-zinc-200 shadow-sm shadow-zinc-200/50">
               <h3 className="text-sm font-semibold text-zinc-900 mb-3">高级设置</h3>
               <div className="grid grid-cols-3 gap-4">
                 <div>
